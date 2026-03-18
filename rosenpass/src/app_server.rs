@@ -705,7 +705,13 @@ impl AppServer {
 
         // only poll if we drained all sockets before
         if self.all_sockets_drained {
-            self.mio_poll.poll(&mut self.events, Some(timeout))?;
+            loop {
+                match self.mio_poll.poll(&mut self.events, Some(timeout)) {
+                    Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                    Err(e) => return Err(e.into()),
+                    _ => break,
+                }
+            }
         }
 
         let mut would_block_count = 0;
